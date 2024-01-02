@@ -1,0 +1,14 @@
+body {
+  margin: 0;
+  padding: 0;
+  background-color: #000;
+  overflow: hidden;
+  color: #e6e6e6;
+}
+
+#cy {
+  width: 90vw;
+  height: 90vh;
+  display: block;
+  background-color: #000;
+}

@@ -1,1 +1,3 @@
 __pycache__
+vis_server/node_modules
+models/*.pth

@@ -26,7 +26,9 @@ class Mancala(object):
     def reset(self):
         self.p1_home = 6
         self.p2_home = 13
-        #board_layout = [4, 4, 4, 3, 4, 4, 0, 4, 4, 4, 4, 4, 4, 0]
+        #board_layout = [0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 2, 0, 0, 1] # checking for leaf nodes
+        #board_layout = [0,0,0,1,0,0,20,1,0,4,1,0,0,21] # great for testing backprop
+        #board_layout = [2,0,4,0,0,1,18,1,0,1,0,0,1,20] # great for testing backprop
         board_layout = [ self.num_stones for _ in range(14) ]
         board_layout[6] = 0
         board_layout[13] = 0
@@ -72,7 +74,10 @@ class Mancala(object):
         self.winner = None
         self.game_over = False
         self.turn = turn
-        self.board = np.array(state, dtype=np.int8)
+        if turn == 1:
+            self.board = np.array(state, dtype=np.int8)
+        else:
+            self.board = np.append(state[7:], state[:7], axis=0)
 
     def deserialize_state(self, encoded_str):
         state = json.loads(encoded_str)
@@ -135,7 +140,7 @@ class Mancala(object):
         return tmp.reshape(len(tmp))
         
 
-    def step(self, move):
+    def step(self, move, exit_on_bad_move=False):
         """ Select a bowl and make the move.
 
         Args:
@@ -156,11 +161,11 @@ class Mancala(object):
         
         index_chosen = move - 1 if self.p1_turn() else move + 6
         if self.board[index_chosen] == 0:
-            print('invalid move')
-            if self.p1_turn():
-                # return board from the perspective of player 1
-                return self.board, self.game_over, self.winner
-            return np.append(self.board[8:], self.board[:7], axis=0), self.game_over, self.winner
+            if exit_on_bad_move:
+                print(self.render())
+                print('bad move', move, index_chosen)
+                exit(1)
+            return self.make_state()
 
         num_beans = self.board[index_chosen] # num beans to distribute
         self.board[index_chosen] = 0
@@ -181,10 +186,9 @@ class Mancala(object):
             and self.board[turn_end_index] == 1 \
             and not self._in_opposing_players_base(turn_end_index):
             opposing_index = self._opposite_side(turn_end_index)
-            if self.board[opposing_index] != 0:
-                self.board[turn_end_index] = 0
-                self.board[home_index] += self.board[opposing_index] + 1
-                self.board[opposing_index] = 0
+            self.board[turn_end_index] = 0
+            self.board[home_index] += self.board[opposing_index] + 1
+            self.board[opposing_index] = 0
 
         self.last_move = move
         self.move_number += 1
@@ -204,7 +208,7 @@ class Mancala(object):
                 self.winner = 1
             else:
                 self.winner = -1
-        if not go_again:
+        if not go_again and not self.game_over:
             self.turn *= -1
 
         return self.make_state()
