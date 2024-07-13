@@ -5,7 +5,7 @@ import socketio
 import time
 import numpy as np
 from mancala import Mancala
-from agent import Agent
+from async_agent import Agent
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -13,13 +13,13 @@ import torch.optim as optim
 
 from model import MLP_FModel as Model
 
-async def train_agent(num_episodes=10000, sio=None):
+async def train_agent(num_episodes=100000, sio=None):
     # use a GPU if available
     #device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     device = torch.device("cpu")
 
     print(f"Training agent for {num_episodes} episodes")
-    env = Mancala(4)
+    env = Mancala(6)
     model = Model(14, 6)
     model.to(device)
     # find the newest model in the model's folder
@@ -47,7 +47,7 @@ async def train_agent(num_episodes=10000, sio=None):
     #criterion_value = nn.BCELoss()  # Since value is a sigmoid output
     criterion_value = nn.MSELoss()
     #lambda_lr = lambda episode: max(0.95** (episode // 300),0.001)
-    optimizer = optim.Adam(model.parameters(), lr=0.01, weight_decay=1e-4)
+    optimizer = optim.Adam(model.parameters(), lr=0.002, weight_decay=1e-4)
     #scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, lr_lambda=lambda_lr)
     for i in range(start_episode, num_episodes):
         #print(f"Starting game {i}")
@@ -137,7 +137,7 @@ async def train_agent(num_episodes=10000, sio=None):
                 s_prime, turn, done, winner = env.step(action)
                 s = s_prime
                 env.render()
-                if s[6] > 24 or s[13] == 24:
+                if s[6] > 37 or s[13] == 37:
                     print("Game guaranteed to be won by a player. Early termination")
                     break
 
@@ -154,7 +154,7 @@ async def setup_socket_handlers(sio):
         print('connected to server')
         # catch sigterm signal
         try:
-            await train_agent(200000, sio)
+            await train_agent(1000000, sio)
         except KeyboardInterrupt:
             print('caught keyboard interrupt, quitting')
             await sio.disconnect()

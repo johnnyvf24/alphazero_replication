@@ -3,7 +3,7 @@ import json
 
 class Mancala(object):
 
-    def __init__(self, num_stones=4):
+    def __init__(self, num_stones=6):
         #board_layout = [4, 4, 4, 4, 4, 4, 0, 4, 4, 4, 4, 4, 4, 0]
         self.num_stones = num_stones
         self.p1_home = 6
